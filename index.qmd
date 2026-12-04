@@ -6,22 +6,12 @@ description: "Deskripsi Singkat"
 
 # Kata Pengantar {.unnumbered}
 
-Dengan mengucap syukur kepada Tuhan Yang Maha Esa, saya sangat senang dapat mempersembahkan eBook **"Quarto Template"** kepada para pembaca dan pengguna. eBook ini disusun sebagai panduan praktis untuk membantu mahasiswa, dosen, peneliti, serta praktisi dalam memanfaatkan Quarto sebagai salah satu perangkat untuk menyusun, mengelola, dan menerbitkan dokumen secara profesional.
-
-Quarto merupakan perangkat *open-source scientific and technical publishing* yang memungkinkan pengguna mengintegrasikan teks, kode pemrograman, hasil analisis, visualisasi data, serta berbagai elemen pendukung lainnya ke dalam satu dokumen. Dengan Quarto, proses penulisan dan publikasi dapat dilakukan secara lebih terstruktur, reproducible, dan efisien dalam berbagai format keluaran, seperti HTML, PDF, Microsoft Word, serta format publikasi lainnya.
-
-Contoh sitasi: tuliskan `[@xie2015]` untuk merujuk entri `xie2015` di `references/book.bib`. Pada hasil render, sitasinya tampil seperti ini [@xie2015].
-
-Melalui eBook ini, pembaca akan diperkenalkan pada penggunaan template Quarto, mulai dari pengenalan struktur proyek, pengaturan konfigurasi, penulisan dokumen menggunakan Markdown, integrasi kode pemrograman, pengelolaan referensi, hingga proses *rendering* menjadi dokumen yang siap digunakan dan dipublikasikan.
-
-Materi disusun secara bertahap agar mudah dipahami dan dipraktikkan, termasuk oleh pengguna yang baru pertama kali mengenal Quarto. Template dan contoh yang disajikan diharapkan dapat menjadi referensi dalam mengembangkan berbagai kebutuhan dokumentasi akademik, laporan penelitian, modul pembelajaran, buku elektronik, maupun publikasi berbasis data.
-
-Saya berharap eBook ini dapat memberikan manfaat nyata dalam mendukung peningkatan literasi digital, produktivitas akademik, dan penerapan praktik penulisan ilmiah yang modern. Lebih dari sekadar panduan teknis, eBook ini diharapkan dapat mendorong pembaca untuk mengeksplorasi berbagai kemampuan Quarto dan mengembangkan template sesuai dengan kebutuhan masing-masing.
-
-Saya menyadari bahwa eBook ini masih memiliki ruang untuk penyempurnaan. Oleh karena itu, kritik, saran, dan masukan dari para pembaca sangat diharapkan sebagai bahan evaluasi untuk pengembangan edisi berikutnya.
-
-Akhir kata, semoga eBook ini dapat menjadi referensi yang bermanfaat dan memberikan kontribusi positif bagi dunia pendidikan, penelitian, dan pengembangan ilmu pengetahuan.
-
+Puji syukur ke hadirat Tuhan Yang Maha Esa atas segala rahmat dan karunia-Nya, sehingga saya dapat menyusun dan menerbitkan eBook Web "Praktikum Introduction Statistic" ini. Publikasi digital ini hadir sebagai kumpulan materi pengantar statistika yang dikemas secara interaktif dan praktis untuk memudahkan mahasiswa dalam mempelajari dasar-dasar pengolahan data.
+Berbeda dengan buku teks konvensional, materi di dalam web ini dibangun menggunakan Quarto, sebuah sistem penerbitan ilmiah modern yang memadukan penjelasan konsep, kode pemrograman, hasil analisis, dan visualisasi data dalam satu tampilan halaman web yang terintegrasi. Pendekatan ini dirancang agar setiap langkah perhitungan—mulai dari pemahaman distribusi sampling hingga pengujian hipotesis—dapat dipelajari sekaligus dipraktikkan secara langsung.
+Melalui kumpulan materi ini, pembaca akan dipandu secara bertahap untuk memahami logika di balik metode statistika dasar, menerapkannya melalui komputasi, serta menarik kesimpulan yang tepat dari suatu kumpulan data. Penyajian berbasis web ini juga memungkinkan akses pembelajaran yang lebih fleksibel, rapi, dan mudah ditelusuri kapan saja.
+Saya berharap eBook web ini dapat menjadi pendamping belajar yang efektif bagi rekan-rekan mahasiswa di Institut Teknologi Sains Bandung maupun pembaca umum yang sedang mendalami statistika dasar.
+Saya menyadari bahwa penyusunan materi ini masih memiliki berbagai keterbatasan dan ruang untuk pengembangan. Oleh karena itu, saran, kritik, dan masukan yang membangun sangat saya harapkan demi penyempurnaan konten di masa mendatang.
+Akhir kata, semoga kumpulan materi digital ini dapat memberikan manfaat nyata dan mendukung kelancaran proses belajar di bidang statistika
 
 
 **Erin Neisya**  
