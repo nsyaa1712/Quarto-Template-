@@ -30,7 +30,7 @@ Penulis
 
 ## Penulis 
 
-![Foto Erin Neisya](images/author/erin.jpeg){.author-portrait width=1.5in fig-align="right" fig-pos="H"}
+![Foto Erin Neisya](images/author/erin_muka.jpeg){.author-portrait width=1.5in fig-align="right" fig-pos="H"}
 
 **[Erin Neisya](https://www.linkedin.com/in/erin-neisya-890590436?utm_source=share_via&utm_content=profile&utm_medium=member_android)** adalah mahasiswa Program Studi Sains Data di Institut Teknologi Sains Bandung (ITSB). Saya memilih program studi ini karena keahlian di bidang Sains Data sangat dibutuhkan di hampir seluruh sektor industri, sehingga memberikan keleluasaan untuk berkembang secara adaptif di tingkat nasional maupun global. 
 
