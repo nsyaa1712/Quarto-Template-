@@ -1,4 +1,4 @@
-# Jenis Data dan Skala Pengukuran"          
+# Jenis Data dan Skala Pengukuran          
 
 ## Jenis Data
 ### Kualitatif vs Kuantitatif
