@@ -6,47 +6,6 @@ library(knitr)
 opts_chunk$set(comment = "##", fig.align = "center")
 ```
 
-## Pendahuluan
-
-**Program Studi:** Data Science  
-**Konteks Sesi:** Pertemuan 11 -- Uji z dan Uji t
-
-Pertemuan 10 membangun kerangka uji hipotesis dengan satu kendaraan: uji z satu sampel dengan $\sigma$ diketahui. Di dunia nyata, pertanyaan yang muncul lebih beragam:
-
-- *"Apakah rata-rata waktu penyelesaian tiket support memenuhi target 24 jam?"* -- **satu** kelompok dibandingkan dengan sebuah angka.
-- *"Apakah desain halaman checkout baru lebih cepat daripada desain lama?"* -- **dua** kelompok **independen**.
-- *"Apakah skor karyawan meningkat setelah pelatihan?"* -- dua pengukuran pada **orang yang sama**.
-
-Selain itu, $\sigma$ populasi hampir tidak pernah diketahui. Pertemuan ini membahas keluarga **uji z** dan **uji t** yang menjawab ketiga jenis pertanyaan tersebut, termasuk cara memilih uji yang tepat, memeriksa asumsinya, dan menafsirkan output R.
-
-### Tujuan Pembelajaran
-
-Setelah menyelesaikan praktikum ini, mahasiswa mampu:
-
-1. **Memilih uji yang tepat** (z atau t; satu sampel, dua sampel independen, atau berpasangan) berdasarkan desain data.
-2. Melakukan **uji z satu sampel** dan **uji z dua sampel**.
-3. Melakukan **uji t satu sampel**, **uji t dua sampel independen** (pooled dan Welch), dan **uji t berpasangan**, baik secara manual maupun dengan `t.test()`.
-4. **Memeriksa asumsi** masing-masing uji.
-5. **Menafsirkan** statistik t/z, derajat bebas, p-value, selang kepercayaan, dan **besar efek** (Cohen's d), lalu melaporkannya dengan benar.
-
-### Peta Alur Belajar
-
-| Tahap | Bagian | Fokus |
-|:--|:--|:--|
-| 1 | Memilih Uji | Pohon keputusan z vs t; satu, dua, berpasangan |
-| 2 | Uji z | Satu sampel; dua sampel |
-| 3 | Distribusi t dan Asumsinya | Derajat bebas; normalitas; ketahanan |
-| 4 | Uji t Satu Sampel | Membandingkan satu mean dengan target |
-| 5 | Uji t Independen | Pooled vs Welch; besar efek |
-| 6 | Uji t Berpasangan | Data *before-after*; mengapa pasangan penting |
-| 7 | Menafsirkan dan Melaporkan | Membaca output `t.test()` |
-| 8--9 | Studi Kasus & Latihan Mandiri | Evaluasi program pelatihan; dataset `sleep` dan `ToothGrowth` |
-| 10--12 | Referensi Praktis | Kesalahan umum, *cheat sheet* R, glosarium |
-
-: {tbl-colwidths="[10,35,55]"}
-
-Praktikum ini hanya menggunakan **base R** (serta `knitr::kable` untuk tabel, yang sudah tersedia saat merender).
-
 ## Memilih Uji yang Tepat
 
 ### Pertanyaan Kunci
@@ -710,7 +669,7 @@ t  <- (45 - 40) / (sp * sqrt(1/12 + 1/15))   # 2.31 ; df = 25
 
 ## Interpretasi Pemahaman Pribadi
 
-- Pemilihan uji statistik harus diawali dengan mengenali desain data yang dianalisis.
+- Menurut pemahaman saya, pemilihan uji statistik harus diawali dengan mengenali desain data yang dianalisis.
 - Uji z digunakan apabila simpangan baku populasi ($\sigma$) diketahui atau ukuran sampel sangat besar, sedangkan uji t digunakan apabila $\sigma$ ditaksir dari data sampel.
 - Uji satu sampel digunakan untuk membandingkan rata-rata suatu kelompok dengan nilai acuan, misalnya waktu penyelesaian tiket dengan target 24 jam.
 - Uji independen digunakan untuk membandingkan rata-rata dua kelompok yang berbeda. Uji Welch lebih disarankan karena tidak mengasumsikan kesamaan varians.
