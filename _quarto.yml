@@ -12,7 +12,7 @@ book:
   author: "Erin Neisya"
   date: today
   description: "Deskripsi singkat tentang buku"
-  cover-image: images/cover erin .jpeg
+  cover-image: images/cover_erin.jpeg
   repo-url: https://github.com/nsyaa1712/Quarto-Template-.git
   repo-actions: [edit, issue]
   sidebar:
