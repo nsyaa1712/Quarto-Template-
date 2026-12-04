@@ -1168,15 +1168,5 @@
     "crumbs": [
       "<span class='chapter-number'>8</span>  <span class='chapter-title'>Uji z dan Uji t</span>"
     ]
-  },
-  {
-    "objectID": "chapters/bab-11.html#referensi-pendukung",
-    "href": "chapters/bab-11.html#referensi-pendukung",
-    "title": "8  Uji z dan Uji t",
-    "section": "Referensi Pendukung",
-    "text": "Referensi Pendukung\nMateri ini merangkum topik uji z dan uji t untuk satu dan dua sampel (one-sample and two-sample tests) yang umum dibahas pada buku teks pengantar statistika bisnis/data science. Mahasiswa disarankan melengkapi pemahaman dengan merujuk pada:\n\nModul/slide perkuliahan “Introduction to Statistics (SDT-1102)” – Pertemuan 11: Uji z dan Uji t.\nDelacre, M., Lakens, D., & Leys, C. (2017). Why Psychologists Should by Default Use Welch’s t-test Instead of Student’s t-test. International Review of Social Psychology, 30(1), 92–101.\nCohen, J. (1988). Statistical Power Analysis for the Behavioral Sciences (2nd ed.). Lawrence Erlbaum.\nDokumentasi resmi R: ?t.test, ?qt, ?qqnorm, ?sleep, ?ToothGrowth (dapat diakses langsung di R/RStudio).",
-    "crumbs": [
-      "<span class='chapter-number'>8</span>  <span class='chapter-title'>Uji z dan Uji t</span>"
-    ]
   }
 ]
