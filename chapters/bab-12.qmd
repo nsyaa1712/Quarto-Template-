@@ -1,579 +1,1112 @@
-# Uji F dan One-Way ANOVA
+# Masalah Uji Berganda 
 
-## Masalah Uji Berganda
- 
-Jika kita membandingkan $k$ kelompok dengan uji t berpasang-pasangan, banyaknya uji adalah $\binom{k}{2}$, dan peluang setidaknya satu *false positive* (jika semua mean sebenarnya sama) mendekati $1 - (1-\alpha)^{\binom{k}{2}}$.
- 
+Jika terdapat beberapa kelompok, melakukan uji t untuk setiap pasangan dapat meningkatkan peluang terjadinya kesalahan Tipe I (*false positive*). Banyaknya pasangan uji untuk \(k\) kelompok dihitung dengan kombinasi:
+
+\[
+\binom{k}{2} = \frac{k(k-1)}{2}
+\]
+
 ```{r}
 k <- 2:8
-data.frame(k_kelompok = k, banyak_uji_t = choose(k, 2),
-           P_minimal_1_false_positive = round(1 - 0.95^choose(k, 2), 3))
+
+tabel_uji <- data.frame(
+  k_kelompok = k,
+  banyak_uji_t = choose(k, 2),
+  P_minimal_1_false_positive = round(1 - 0.95^choose(k, 2), 3)
+)
+
+knitr::kable(
+  tabel_uji,
+  caption = "Jumlah uji t berpasangan dan peluang minimal satu kesalahan Tipe I"
+)
 ```
 
-Kita buktikan dengan simulasi: enam kelompok dari populasi yang **sama persis** (tidak ada perbedaan), lalu diuji dengan 15 uji t dan dengan satu ANOVA.
- 
+**Interpretasi:** Semakin banyak kelompok yang dibandingkan, semakin banyak uji t yang harus dilakukan. Pada enam kelompok terdapat 15 perbandingan dan peluang minimal satu *false positive* sekitar 0,537 atau 53,7%. Hal ini menunjukkan bahwa penggunaan banyak uji t tanpa koreksi dapat meningkatkan risiko kesalahan Tipe I.
+
+## Simulasi Perbandingan Banyak Uji t dan ANOVA
+
 ```{r}
 set.seed(1201)
+
 hasil <- replicate(3000, {
-  y <- rnorm(60, 50, 10); g <- factor(rep(1:6, each = 10))
-  p_t <- pairwise.t.test(y, g, p.adjust.method = "none")$p.value
-  c(Banyak_uji_t = any(p_t <= 0.05, na.rm = TRUE),
-    Satu_ANOVA   = summary(aov(y ~ g))[[1]][["Pr(>F)"]][1] <= 0.05)
+  y <- rnorm(60, 50, 10)
+  g <- factor(rep(1:6, each = 10))
+
+  p_t <- pairwise.t.test(
+    y, g,
+    p.adjust.method = "none"
+  )$p.value
+
+  c(
+    Banyak_uji_t = any(p_t <= 0.05, na.rm = TRUE),
+    Satu_ANOVA = summary(aov(y ~ g))[[1]][["Pr(>F)"]][1] <= 0.05
+  )
 })
-round(rowMeans(hasil), 3)   # proporsi "menemukan perbedaan" padahal tidak ada
+
+round(rowMeans(hasil), 3)
 ```
- 
-Pendekatan 15 uji t "menemukan" perbedaan palsu jauh lebih sering dari 5%, sedangkan ANOVA menjaga kesalahan Tipe I di sekitar 5%.
- 
-## Uji F: Membandingkan Dua Varians
- 
-### Distribusi F
- 
-Jika dua sampel independen berasal dari populasi normal dengan varians **sama**, maka rasio varians sampelnya mengikuti **distribusi F** dengan dua derajat bebas:
- 
-$$
-F = \frac{s_1^2}{s_2^2} \sim F(df_1 = n_1 - 1,\ df_2 = n_2 - 1)
-$$
- 
-Sifat distribusi F: nilainya selalu **positif**, **menjulur kanan**, dan berpusat di sekitar 1 (rasio varians yang sama).
- 
+
+**Interpretasi:** Simulasi dilakukan sebanyak 3.000 kali pada enam kelompok yang berasal dari populasi dengan rata-rata sama. Hasil simulasi pada materi menunjukkan bahwa banyak uji t tanpa koreksi lebih sering menghasilkan perbedaan palsu dibandingkan satu uji ANOVA. ANOVA lebih sesuai untuk menguji kesamaan rata-rata beberapa kelompok secara bersamaan karena tingkat kesalahan Tipe I keseluruhan lebih terkendali.
+
+# Uji F: Membandingkan Dua Varians
+
+## Distribusi F
+
+Distribusi F digunakan untuk menganalisis rasio dua varians sampel. Nilai distribusi F selalu positif dan memiliki bentuk menceng ke kanan.
+
 ```{r}
-curve(df(x, 2, 20), 0, 5, lwd = 2, col = "#4C72B0", ylim = c(0, 1),
-      xlab = "F", ylab = "Kepadatan",
-      main = "Distribusi F untuk Beberapa Derajat Bebas")
-curve(df(x, 5, 20),  add = TRUE, lwd = 2, col = "#DD8452")
+curve(
+  df(x, 2, 20),
+  from = 0, to = 5,
+  lwd = 2, col = "#4C72B0",
+  ylim = c(0, 1),
+  xlab = "F",
+  ylab = "Kepadatan",
+  main = "Distribusi F untuk Beberapa Derajat Bebas"
+)
+
+curve(df(x, 5, 20), add = TRUE, lwd = 2, col = "#DD8452")
 curve(df(x, 10, 50), add = TRUE, lwd = 2, col = "#55A868")
-legend("topright", bty = "n", lwd = 2, col = c("#4C72B0", "#DD8452", "#55A868"),
-       legend = c("F(2, 20)", "F(5, 20)", "F(10, 50)"))
+
+legend(
+  "topright",
+  bty = "n",
+  lwd = 2,
+  col = c("#4C72B0", "#DD8452", "#55A868"),
+  legend = c("F(2, 20)", "F(5, 20)", "F(10, 50)")
+)
 ```
- 
-### Contoh: Konsistensi Dua Mesin Pengisi
- 
-Sebuah pabrik membandingkan **konsistensi** (bukan rata-rata) dua mesin pengisi kopi. Mesin yang lebih konsisten (varians kecil) lebih disukai.
- 
-$H_0: \sigma_A^2 = \sigma_B^2$ vs $H_1: \sigma_A^2 \neq \sigma_B^2$, $\alpha = 0{,}05$.
- 
+
+**Interpretasi:** Grafik menunjukkan beberapa bentuk distribusi F dengan derajat bebas berbeda. Distribusi F hanya memiliki nilai positif dan cenderung menceng ke kanan. Perubahan derajat bebas memengaruhi bentuk dan penyebaran kurva distribusi.
+
+## Contoh: Konsistensi Dua Mesin Pengisi
+
+Contoh ini membandingkan varians hasil pengisian dua mesin. Hipotesis yang digunakan:
+
+- \(H_0\): varians mesin A sama dengan varians mesin B.
+- \(H_1\): varians mesin A berbeda dengan varians mesin B.
+- Taraf signifikansi: \(\alpha = 0,05\).
+
 ```{r}
 set.seed(1202)
+
 mesin_A <- round(rnorm(21, 250, 6.5), 1)
 mesin_B <- round(rnorm(16, 250, 3.8), 1)
-round(c(Var_A = var(mesin_A), Var_B = var(mesin_B)), 3)
+
+round(
+  c(Var_A = var(mesin_A), Var_B = var(mesin_B)),
+  3
+)
 ```
- 
+
+**Interpretasi:** Varians digunakan untuk melihat tingkat penyebaran hasil pengisian mesin. Varians yang lebih kecil menunjukkan hasil yang lebih konsisten. Pada data simulasi ini, varians mesin A lebih besar daripada varians mesin B.
+
 ```{r}
 F_hit <- var(mesin_A) / var(mesin_B)
-df1 <- length(mesin_A) - 1; df2 <- length(mesin_B) - 1
-p_dua <- 2 * min(pf(F_hit, df1, df2), 1 - pf(F_hit, df1, df2))
-c(F = round(F_hit, 3), df1 = df1, df2 = df2, p_value = signif(p_dua, 4),
-  F_kritis_atas = round(qf(0.975, df1, df2), 3))
+
+df1 <- length(mesin_A) - 1
+df2 <- length(mesin_B) - 1
+
+p_dua <- 2 * min(
+  pf(F_hit, df1, df2),
+  1 - pf(F_hit, df1, df2)
+)
+
+c(
+  F = round(F_hit, 3),
+  df1 = df1,
+  df2 = df2,
+  p_value = signif(p_dua, 4),
+  F_kritis_atas = round(qf(0.975, df1, df2), 3)
+)
 ```
- 
+
 ```{r}
 var.test(mesin_A, mesin_B)
 ```
- 
-**Kesimpulan:** varians mesin A sekitar 2.8 kali varians mesin B ($p = 0.048$). Pada taraf 5%, konsistensi kedua mesin berbeda secara signifikan; mesin B lebih konsisten.
- 
-> **Peringatan:** uji F untuk dua varians **sangat peka** terhadap penyimpangan normalitas. Untuk memilih antara uji t *pooled* dan Welch, jangan mengandalkan uji F -- cukup gunakan Welch (Pertemuan 11). Peran terpenting distribusi F justru ada di **ANOVA**.
- 
-## Logika One-Way ANOVA
- 
-### Hipotesis
- 
-Untuk $k$ kelompok (satu faktor dengan $k$ taraf):
- 
-$$
-H_0: \mu_1 = \mu_2 = \cdots = \mu_k \qquad H_1: \text{setidaknya satu } \mu_j \text{ berbeda}
-$$
- 
-$H_1$ **bukan** "semua mean berbeda". Menolak $H_0$ hanya berarti ada perbedaan **di suatu tempat**; uji lanjut (*post-hoc*) diperlukan untuk menunjukkan **di mana**.
- 
-### Antarkelompok vs Dalam Kelompok
- 
-Perhatikan dua skenario dengan mean kelompok yang **sama persis**:
- 
+
+**Interpretasi:** Berdasarkan hasil pada materi, nilai F sekitar 2,782 dengan *p-value* 0,04803. Karena *p-value* lebih kecil dari 0,05, maka \(H_0\) ditolak. Artinya, terdapat perbedaan varians yang signifikan antara kedua mesin. Varians mesin B lebih kecil sehingga mesin B menunjukkan hasil pengisian yang lebih konsisten. Uji F dua varians sensitif terhadap penyimpangan normalitas, sehingga asumsi normalitas perlu diperhatikan.
+
+# Logika One-Way ANOVA
+
+## Hipotesis One-Way ANOVA
+
+One-Way ANOVA digunakan untuk membandingkan rata-rata dari tiga kelompok atau lebih berdasarkan satu faktor.
+
+- \(H_0\): seluruh rata-rata kelompok sama.
+- \(H_1\): setidaknya terdapat satu rata-rata kelompok yang berbeda.
+
+Penolakan \(H_0\) tidak berarti seluruh kelompok berbeda satu sama lain. Uji lanjut diperlukan untuk mengetahui pasangan kelompok yang berbeda.
+
+## Perbandingan Variasi Antarkelompok dan Dalam Kelompok
+
 ```{r}
 set.seed(1203)
+
 mean_kel <- c(A = 60, B = 65, C = 70)
+
 buat <- function(sd) {
-  y <- unlist(lapply(mean_kel, function(m) { z <- rnorm(15); m + sd * (z - mean(z)) / sd(z) }))
-  data.frame(y = y, g = rep(names(mean_kel), each = 15))
+  y <- unlist(lapply(mean_kel, function(m) {
+    z <- rnorm(15)
+    m + sd * (z - mean(z)) / sd(z)
+  }))
+
+  data.frame(
+    y = y,
+    g = rep(names(mean_kel), each = 15)
+  )
 }
-sken1 <- buat(sd = 2); sken2 <- buat(sd = 9)
- 
+
+sken1 <- buat(sd = 2)
+sken2 <- buat(sd = 9)
+```
+
+```{r}
 par(mfrow = c(1, 2))
-for (sk in list(list(sken1, "Skenario 1: sebaran dalam kecil"),
-                list(sken2, "Skenario 2: sebaran dalam besar"))) {
-  stripchart(y ~ g, data = sk[[1]], vertical = TRUE, method = "jitter", pch = 16,
-             col = c("#4C72B0", "#DD8452", "#55A868"), ylim = c(35, 95),
-             main = sk[[2]], ylab = "Nilai")
+
+for (sk in list(
+  list(sken1, "Skenario 1: sebaran dalam kecil"),
+  list(sken2, "Skenario 2: sebaran dalam besar")
+)) {
+  stripchart(
+    y ~ g,
+    data = sk[[1]],
+    vertical = TRUE,
+    method = "jitter",
+    pch = 16,
+    col = c("#4C72B0", "#DD8452", "#55A868"),
+    ylim = c(35, 95),
+    main = sk[[2]],
+    ylab = "Nilai"
+  )
+
   points(1:3, mean_kel, pch = "-", cex = 4, col = "black")
 }
+
 par(mfrow = c(1, 1))
- 
-sapply(list(Skenario_1 = sken1, Skenario_2 = sken2), function(d)
-  round(summary(aov(y ~ g, data = d))[[1]][1, c("F value", "Pr(>F)")], 4))
 ```
- 
-Selisih mean antarkelompok identik (60, 65, 70), tetapi:
- 
-- Pada **skenario 1**, data di dalam tiap kelompok rapat, sehingga perbedaan mean **menonjol** jelas.
-- Pada **skenario 2**, data di dalam kelompok menyebar lebar dan saling tumpang tindih, sehingga perbedaan mean **tenggelam** oleh variasi acak.
- 
-ANOVA memformalkan intuisi ini:
- 
-$$
-F = \frac{\text{variasi antarkelompok (sinyal)}}{\text{variasi dalam kelompok (derau)}}
-$$
- 
-Jika $H_0$ benar, keduanya menaksir varians yang sama sehingga $F \approx 1$. Nilai $F$ yang jauh lebih besar dari 1 menjadi bukti melawan $H_0$.
- 
-## Dekomposisi Variasi
- 
-### Rumus
- 
-Notasi: $k$ kelompok, $n_j$ observasi di kelompok $j$, $N = \sum n_j$, $\bar{y}_j$ = mean kelompok $j$, $\bar{y}$ = mean keseluruhan (*grand mean*).
- 
-| Komponen | Rumus | Arti | df |
-|:---------|:------|:-----------------|:----|
-| **SST** (*total*) | $\sum_j \sum_i (y_{ij} - \bar{y})^2$ | Variasi seluruh data terhadap *grand mean* | $N - 1$ |
-| **SSB** (*between*) | $\sum_j n_j (\bar{y}_j - \bar{y})^2$ | Variasi mean kelompok terhadap *grand mean* | $k - 1$ |
-| **SSW** (*within*, SSE) | $\sum_j \sum_i (y_{ij} - \bar{y}_j)^2$ | Variasi data terhadap mean kelompoknya sendiri | $N - k$ |
- 
-$$
-\text{SST} = \text{SSB} + \text{SSW} \qquad\qquad df_T = df_B + df_W
-$$
- 
-### Perhitungan Manual: Tiga Metode Belajar
- 
-Lima belas mahasiswa diacak ke tiga metode belajar (masing-masing 5 orang), lalu mengikuti tes yang sama.
- 
+
+**Interpretasi:** Pada kedua skenario, rata-rata kelompok tetap sama, yaitu 60, 65, dan 70. Perbedaannya terletak pada penyebaran data di dalam kelompok. Skenario pertama memiliki penyebaran lebih kecil sehingga perbedaan rata-rata terlihat lebih jelas. Skenario kedua memiliki penyebaran lebih besar sehingga data antarkelompok lebih banyak tumpang tindih.
+
+```{r}
+sapply(
+  list(Skenario_1 = sken1, Skenario_2 = sken2),
+  function(d) {
+    round(
+      summary(aov(y ~ g, data = d))[[1]][1, c("F value", "Pr(>F)")],
+      4
+    )
+  }
+)
+```
+
+**Interpretasi:** Nilai F pada skenario pertama lebih besar karena variasi dalam kelompok relatif kecil dibandingkan variasi antarkelompok. Pada skenario kedua, nilai F lebih kecil karena penyebaran data dalam kelompok lebih besar. Hasil ini menunjukkan bahwa ANOVA membandingkan variasi antarkelompok dengan variasi dalam kelompok.
+
+Secara umum:
+
+\[
+F = \frac{\text{Variasi antarkelompok}}{\text{Variasi dalam kelompok}}
+\]
+
+Jika \(H_0\) benar, nilai F cenderung mendekati 1. Nilai F yang semakin besar dapat menjadi bukti bahwa rata-rata kelompok tidak seluruhnya sama.
+
+# Dekomposisi Variasi
+
+## Rumus Dekomposisi Variasi
+
+Variasi total dalam ANOVA dibagi menjadi tiga komponen:
+
+- **SST (Total Sum of Squares):** variasi seluruh data terhadap rata-rata keseluruhan.
+- **SSB (Between Sum of Squares):** variasi rata-rata kelompok terhadap rata-rata keseluruhan.
+- **SSW (Within Sum of Squares):** variasi data terhadap rata-rata kelompok masing-masing.
+
+Hubungan ketiganya adalah:
+
+\[
+SST = SSB + SSW
+\]
+
+## Perhitungan Manual: Tiga Metode Belajar
+
+Lima belas mahasiswa dibagi menjadi tiga kelompok metode belajar, yaitu Ceramah, Diskusi, dan Proyek.
+
 ```{r}
 metode <- data.frame(
-  metode = factor(rep(c("Ceramah", "Diskusi", "Proyek"), each = 5)),
-  skor   = c(68, 72, 65, 70, 75,     # Ceramah
-             74, 78, 80, 72, 76,     # Diskusi
-             82, 79, 85, 88, 81)     # Proyek
+  metode = factor(
+    rep(c("Ceramah", "Diskusi", "Proyek"), each = 5)
+  ),
+  skor = c(
+    68, 72, 65, 70, 75,
+    74, 78, 80, 72, 76,
+    82, 79, 85, 88, 81
+  )
 )
-tapply(metode$skor, metode$metode, function(v)
-  c(n = length(v), Mean = mean(v), SD = round(sd(v), 3)))
+
+tapply(
+  metode$skor,
+  metode$metode,
+  function(v) {
+    c(
+      n = length(v),
+      Mean = mean(v),
+      SD = round(sd(v), 3)
+    )
+  }
+)
 ```
- 
+
+**Interpretasi:** Ringkasan data menunjukkan bahwa kelompok Ceramah memiliki rata-rata skor 70, kelompok Diskusi 76, dan kelompok Proyek 83. Berdasarkan rata-rata tersebut, kelompok Proyek memperoleh skor tertinggi, sedangkan kelompok Ceramah memperoleh skor terendah.
+
 ```{r}
-y <- metode$skor; g <- metode$metode
+y <- metode$skor
+g <- metode$metode
+
 grand <- mean(y)
-mean_g <- tapply(y, g, mean); n_g <- tapply(y, g, length)
- 
+mean_g <- tapply(y, g, mean)
+n_g <- tapply(y, g, length)
+
 SST <- sum((y - grand)^2)
 SSB <- sum(n_g * (mean_g - grand)^2)
 SSW <- sum((y - mean_g[g])^2)
-c(Grand_mean = grand, SST = SST, SSB = SSB, SSW = SSW, SSB_plus_SSW = SSB + SSW)
+
+c(
+  Grand_mean = grand,
+  SST = SST,
+  SSB = SSB,
+  SSW = SSW,
+  SSB_plus_SSW = SSB + SSW
+)
 ```
- 
+
+**Interpretasi:** Nilai SST menunjukkan variasi total seluruh skor mahasiswa. Nilai SSB menunjukkan variasi yang berasal dari perbedaan rata-rata ketiga metode belajar, sedangkan SSW menunjukkan variasi skor di dalam masing-masing metode. Nilai SSB ditambah SSW sama dengan SST, sehingga dekomposisi variasi telah sesuai.
+
 ```{r}
-kable(data.frame(
-  Metode    = names(mean_g), n = as.numeric(n_g), Mean = as.numeric(mean_g),
+tabel_dekomposisi <- data.frame(
+  Metode = names(mean_g),
+  n = as.numeric(n_g),
+  Mean = as.numeric(mean_g),
   Deviasi_ke_grand = as.numeric(mean_g - grand),
-  Kontribusi_SSB   = as.numeric(n_g * (mean_g - grand)^2),
-  Kontribusi_SSW   = as.numeric(tapply((y - mean_g[g])^2, g, sum))
-), digits = 2, caption = "Tabel bantu dekomposisi variasi")
+  Kontribusi_SSB = as.numeric(n_g * (mean_g - grand)^2),
+  Kontribusi_SSW = as.numeric(
+    tapply((y - mean_g[g])^2, g, sum)
+  )
+)
+
+knitr::kable(
+  tabel_dekomposisi,
+  digits = 2,
+  caption = "Tabel bantu dekomposisi variasi"
+)
 ```
- 
-## Tabel ANOVA
- 
-### Menyusun Tabel
- 
-| Sumber | SS | df | MS = SS/df | F | *p-value* |
-|:-------|:---|:---|:-----------|:---|:----------|
-| Antarkelompok | SSB | $k-1$ | $MSB = \dfrac{SSB}{k-1}$ | $\dfrac{MSB}{MSW}$ | $P(F_{k-1,N-k} \geq F)$ |
-| Dalam kelompok | SSW | $N-k$ | $MSW = \dfrac{SSW}{N-k}$ | | |
-| Total | SST | $N-1$ | | | |
- 
-$MSW$ adalah taksiran gabungan varians dalam kelompok (perluasan $s_p^2$ dari uji t *pooled*), sedangkan $MSB$ menaksir varians yang sama **hanya jika $H_0$ benar**.
- 
+
+**Interpretasi:** Tabel memperlihatkan kontribusi setiap metode terhadap variasi antarkelompok dan dalam kelompok. Metode Proyek memberikan kontribusi SSB terbesar karena rata-ratanya paling jauh dari rata-rata keseluruhan. Sementara itu, kontribusi SSW menunjukkan penyebaran skor mahasiswa di dalam masing-masing metode.
+
+# Tabel ANOVA
+
+## Menyusun Tabel ANOVA Secara Manual
+
+Tabel ANOVA memuat Sum of Squares (SS), derajat bebas (df), Mean Square (MS), statistik F, dan *p-value*.
+
 ```{r}
-k_g <- nlevels(g); N_g <- length(y)
-dfB <- k_g - 1; dfW <- N_g - k_g
-MSB <- SSB / dfB; MSW <- SSW / dfW
+k_g <- nlevels(g)
+N_g <- length(y)
+
+dfB <- k_g - 1
+dfW <- N_g - k_g
+
+MSB <- SSB / dfB
+MSW <- SSW / dfW
+
 F_anova <- MSB / MSW
 p_anova <- 1 - pf(F_anova, dfB, dfW)
- 
-tabel_anova <- data.frame(
-  Sumber = c("Antarkelompok (metode)", "Dalam kelompok (residual)", "Total"),
-  SS = c(SSB, SSW, SST), df = c(dfB, dfW, N_g - 1),
-  MS = c(MSB, MSW, NA), F = c(F_anova, NA, NA), p_value = c(p_anova, NA, NA)
-)
-kable(tabel_anova, digits = 4, caption = "Tabel ANOVA (perhitungan manual)")
-```
- 
-```{r}
-qf(0.95, dfB, dfW)   # F kritis pada alpha = 0,05
-```
- 
 
-### Dengan `aov()`
- 
+tabel_anova <- data.frame(
+  Sumber = c(
+    "Antarkelompok (metode)",
+    "Dalam kelompok (residual)",
+    "Total"
+  ),
+  SS = c(SSB, SSW, SST),
+  df = c(dfB, dfW, N_g - 1),
+  MS = c(MSB, MSW, NA),
+  F = c(F_anova, NA, NA),
+  p_value = c(p_anova, NA, NA)
+)
+
+knitr::kable(
+  tabel_anova,
+  digits = 4,
+  caption = "Tabel ANOVA (perhitungan manual)"
+)
+```
+
+**Interpretasi:** Tabel ANOVA menunjukkan perbandingan variasi antarkelompok dan dalam kelompok. Nilai F diperoleh dari pembagian MSB dengan MSW. Jika nilai F besar dan *p-value* lebih kecil dari 0,05, terdapat bukti yang cukup untuk menyatakan bahwa setidaknya satu rata-rata kelompok berbeda.
+
+```{r}
+qf(0.95, dfB, dfW)
+```
+
+**Interpretasi:** Nilai tersebut merupakan F kritis pada taraf signifikansi 5%. Nilai F hitung akan dibandingkan dengan F kritis untuk membantu menentukan keputusan pengujian.
+
+## ANOVA Menggunakan Fungsi `aov()`
+
 ```{r}
 model_metode <- aov(skor ~ metode, data = metode)
 summary(model_metode)
 ```
- 
-Hasilnya identik dengan perhitungan manual. $F = 17.16$ jauh melebihi $F$ kritis 3.89, dan *p-value* $= 3.02 \times 10^{-4}$, sehingga $H_0$ **ditolak**: setidaknya satu metode belajar menghasilkan rata-rata skor yang berbeda.
- 
+
+**Interpretasi:** Berdasarkan hasil pada materi, diperoleh F hitung sebesar 17,16 dan *p-value* sebesar 0,000302. Karena *p-value* lebih kecil dari 0,05, maka \(H_0\) ditolak. Artinya, terdapat perbedaan rata-rata skor yang signifikan di antara setidaknya dua metode belajar. Hasil ini sejalan dengan perhitungan manual.
+
 ```{r}
-curve(df(x, dfB, dfW), 0, max(15, F_anova + 2), lwd = 2, xlab = "F", ylab = "Kepadatan",
-      main = paste0("F(", dfB, ", ", dfW, "): F hitung = ", round(F_anova, 2)))
-abline(v = qf(0.95, dfB, dfW), lty = 2, col = "firebrick")
+curve(
+  df(x, dfB, dfW),
+  from = 0,
+  to = max(15, F_anova + 2),
+  lwd = 2,
+  xlab = "F",
+  ylab = "Kepadatan",
+  main = paste0(
+    "F(", dfB, ", ", dfW,
+    "): F hitung = ", round(F_anova, 2)
+  )
+)
+
+abline(
+  v = qf(0.95, dfB, dfW),
+  lty = 2,
+  col = "firebrick"
+)
+
 abline(v = F_anova, lwd = 2, col = "#4C72B0")
-legend("topright", bty = "n", lty = c(2, 1), lwd = c(1, 2),
-       col = c("firebrick", "#4C72B0"),
-       legend = c("F kritis (alpha = 0,05)", "F hitung"))
+
+legend(
+  "topright",
+  bty = "n",
+  lty = c(2, 1),
+  lwd = c(1, 2),
+  col = c("firebrick", "#4C72B0"),
+  legend = c("F kritis (alpha = 0,05)", "F hitung")
+)
 ```
- 
-> **Hubungan dengan uji t.** Untuk **dua** kelompok, One-Way ANOVA setara dengan uji t *pooled* dua arah: $F = t^2$ dan *p-value*-nya sama persis.
- 
+
+**Interpretasi:** Garis F hitung menunjukkan posisi statistik pengujian pada distribusi F, sedangkan garis putus-putus menunjukkan nilai F kritis. Pada contoh ini, F hitung lebih besar daripada F kritis sehingga keputusan pengujian adalah menolak \(H_0\).
+
+### Hubungan ANOVA dengan Uji t
+
+Untuk dua kelompok, One-Way ANOVA dengan asumsi varians sama setara dengan uji t pooled dua arah, yaitu \(F = t^2\).
+
 ```{r}
-dua <- droplevels(subset(metode, metode != "Proyek"))
-c(t_kuadrat = unname(t.test(skor ~ metode, data = dua, var.equal = TRUE)$statistic^2),
-  F = summary(aov(skor ~ metode, data = dua))[[1]][["F value"]][1])
+dua <- droplevels(
+  subset(metode, metode != "Proyek")
+)
+
+c(
+  t_kuadrat = unname(
+    t.test(
+      skor ~ metode,
+      data = dua,
+      var.equal = TRUE
+    )$statistic^2
+  ),
+  F = summary(
+    aov(skor ~ metode, data = dua)
+  )[[1]][["F value"]][1]
+)
 ```
- 
-## Asumsi dan Alternatif
- 
-| Asumsi | Cara memeriksa | Jika dilanggar |
-|:--------------------|:--------------------|:------------------------------|
-| **Independensi** observasi | Desain studi (pengacakan) | Tidak dapat diperbaiki dengan statistik; perbaiki desain |
-| **Normalitas residual** di tiap kelompok | QQ-plot residual | ANOVA cukup tahan bila $n$ per kelompok sedang--besar dan seimbang; pertimbangkan transformasi |
-| **Kesamaan varians** antarkelompok | Rasio SD terbesar/terkecil (< 2 aman); `bartlett.test()` | Gunakan **Welch ANOVA** (`oneway.test()`) atau transformasi |
- 
-**Residual** adalah selisih setiap observasi dengan mean kelompoknya: $e_{ij} = y_{ij} - \bar{y}_j$.
- 
+
+**Interpretasi:** Nilai kuadrat statistik t sama dengan nilai F dari ANOVA pada dua kelompok. Hal ini menunjukkan bahwa kedua metode pengujian memberikan hasil yang setara ketika hanya terdapat dua kelompok dan asumsi varians sama digunakan.
+
+# Asumsi dan Alternatif
+
+Sebelum menggunakan ANOVA klasik, terdapat tiga asumsi utama yang perlu diperhatikan:
+
+1. **Independensi:** setiap observasi harus saling bebas.
+2. **Normalitas residual:** residual pada setiap kelompok mendekati distribusi normal.
+3. **Kesamaan varians:** varians antarkelompok relatif sama.
+
+## Pemeriksaan Residual
+
 ```{r}
 res <- residuals(model_metode)
+
 par(mfrow = c(1, 2))
-qqnorm(res, pch = 16, col = "#4C72B0", main = "QQ-plot residual")
+
+qqnorm(
+  res,
+  pch = 16,
+  col = "#4C72B0",
+  main = "QQ-plot residual"
+)
 qqline(res, col = "firebrick", lwd = 2)
-plot(fitted(model_metode), res, pch = 16, col = "#4C72B0",
-     xlab = "Mean kelompok (fitted)", ylab = "Residual", main = "Residual vs fitted")
+
+plot(
+  fitted(model_metode),
+  res,
+  pch = 16,
+  col = "#4C72B0",
+  xlab = "Mean kelompok (fitted)",
+  ylab = "Residual",
+  main = "Residual vs fitted"
+)
 abline(h = 0, lty = 2)
+
 par(mfrow = c(1, 1))
- 
-sd_g <- tapply(metode$skor, metode$metode, sd)
-c(Rasio_SD_maks_min = round(max(sd_g) / min(sd_g), 2))
 ```
- 
+
+**Interpretasi:** QQ-plot digunakan untuk memeriksa apakah residual mengikuti distribusi normal. Titik-titik yang berada di sekitar garis diagonal menunjukkan bahwa residual secara umum mendekati normal. Grafik residual terhadap nilai *fitted* digunakan untuk melihat pola penyebaran residual. Penyebaran yang relatif acak di sekitar garis nol merupakan indikasi yang baik.
+
+## Pemeriksaan Kesamaan Varians
+
+```{r}
+sd_g <- tapply(metode$skor, metode$metode, sd)
+
+c(
+  Rasio_SD_maks_min = round(max(sd_g) / min(sd_g), 2)
+)
+```
+
 ```{r}
 bartlett.test(skor ~ metode, data = metode)
 ```
- 
-Titik QQ-plot mengikuti garis, sebaran residual tiap kelompok serupa, dan rasio SD di bawah 2 -- asumsi terpenuhi secara wajar.
- 
-### Welch ANOVA
- 
-Seperti uji t Welch, **Welch ANOVA** tidak mengasumsikan varians sama:
- 
+
+**Interpretasi:** Rasio standar deviasi pada contoh ini sekitar 1,2, sehingga perbedaan penyebaran antarkelompok relatif kecil. Hasil Bartlett pada materi memiliki *p-value* 0,9399, lebih besar dari 0,05. Dengan demikian, tidak terdapat bukti yang cukup untuk menyatakan bahwa varians ketiga kelompok berbeda. Asumsi kesamaan varians dapat dianggap terpenuhi secara wajar.
+
+## Welch ANOVA
+
+Welch ANOVA digunakan sebagai alternatif apabila asumsi kesamaan varians tidak terpenuhi.
+
 ```{r}
-oneway.test(skor ~ metode, data = metode)                    # Welch (var.equal = FALSE)
-oneway.test(skor ~ metode, data = metode, var.equal = TRUE)  # sama dengan aov()
+oneway.test(skor ~ metode, data = metode)
 ```
- 
-## Besar Efek dan Uji Lanjut
- 
-### Eta Squared ($\eta^2$)
- 
-$$
+
+**Interpretasi:** Welch ANOVA menguji perbedaan rata-rata kelompok tanpa mengasumsikan varians yang sama. Berdasarkan hasil pada materi, *p-value* sebesar 0,002191 lebih kecil dari 0,05. Dengan demikian, terdapat perbedaan rata-rata yang signifikan di antara metode belajar.
+
+```{r}
+oneway.test(
+  skor ~ metode,
+  data = metode,
+  var.equal = TRUE
+)
+```
+
+**Interpretasi:** Ketika `var.equal = TRUE`, hasil pengujian sejalan dengan ANOVA klasik menggunakan `aov()`. Pada contoh ini, hasil ANOVA klasik dan Welch ANOVA sama-sama menunjukkan adanya perbedaan rata-rata yang signifikan.
+
+# Besar Efek dan Uji Lanjut
+
+## Eta Squared
+
+Eta squared (\(\eta^2\)) digunakan untuk mengetahui proporsi variasi total yang dapat dijelaskan oleh perbedaan kelompok.
+
+\[
 \eta^2 = \frac{SSB}{SST}
-$$
- 
-$\eta^2$ adalah proporsi variasi total yang dijelaskan oleh perbedaan kelompok. Pedoman kasar: sekitar 0,01 kecil, 0,06 sedang, 0,14 atau lebih besar.
- 
+\]
+
 ```{r}
-round(SSB / SST, 3)
+eta_kuadrat <- SSB / SST
+round(eta_kuadrat, 3)
 ```
- 
-Sekitar 74% variasi skor tes dijelaskan oleh metode belajar.
- 
-### Tukey HSD (Honestly Significant Difference)
- 
-Setelah ANOVA menolak $H_0$, Tukey HSD membandingkan **semua pasangan** mean sambil menjaga peluang kesalahan Tipe I **keseluruhan** (*familywise*) tetap di $\alpha$. Hasilnya berupa selisih mean, selang kepercayaan simultan, dan *p-value* yang sudah disesuaikan.
- 
+
+**Interpretasi:** Berdasarkan hasil pada materi, nilai eta squared sebesar 0,741. Artinya, sekitar 74,1% variasi skor tes dapat dijelaskan oleh perbedaan metode belajar. Sisanya berkaitan dengan variasi di dalam kelompok atau faktor lain yang tidak dijelaskan oleh model. Nilai ini menunjukkan bahwa metode belajar memiliki besar efek yang kuat pada data contoh.
+
+## Tukey HSD
+
+Tukey HSD merupakan uji lanjut untuk mengetahui pasangan kelompok mana yang memiliki perbedaan rata-rata secara signifikan. Uji ini dilakukan setelah ANOVA menunjukkan hasil yang signifikan.
+
 ```{r}
-tukey_metode <- TukeyHSD(model_metode, conf.level = 0.95)
+tukey_metode <- TukeyHSD(
+  model_metode,
+  conf.level = 0.95
+)
+
 tukey_metode
 ```
- 
+
+**Interpretasi:** Hasil Tukey HSD membandingkan setiap pasangan metode belajar. Pasangan dinyatakan berbeda signifikan apabila nilai `p adj` lebih kecil atau sama dengan 0,05. Berdasarkan hasil pada materi, ketiga pasangan metode menunjukkan perbedaan signifikan. Metode Proyek memiliki rata-rata skor tertinggi.
+
 ```{r}
 par(mar = c(5, 10, 3, 2))
-plot(tukey_metode, las = 1, col = "#4C72B0")
+
+plot(
+  tukey_metode,
+  las = 1,
+  col = "#4C72B0"
+)
+
 par(mar = c(5, 4, 4, 2) + 0.1)
 ```
- 
-**Membaca hasil:** pasangan yang selang kepercayaannya **tidak memuat nol** (dan *p adj* $\leq 0{,}05$) berbeda secara signifikan. Pada data ini, pasangan yang berbeda signifikan: Diskusi-Ceramah, Proyek-Ceramah, Proyek-Diskusi -- artinya ketiga metode berbeda satu sama lain, dengan metode Proyek tertinggi.
- 
-> **Urutan kerja yang benar:** ANOVA dahulu; jika $H_0$ ditolak, baru uji lanjut. Melakukan uji lanjut ketika ANOVA tidak signifikan -- lalu melaporkan satu pasangan yang "signifikan" -- adalah bentuk *p-hacking*.
- 
-## Studi Kasus Komprehensif: Pakan Anak Ayam (`chickwts`)
- 
-**Konteks:** Seorang peternak ingin mengetahui apakah jenis pakan memengaruhi berat anak ayam umur 6 minggu, dan pakan mana yang sebaiknya dipilih. Data: 71 anak ayam yang diacak ke 6 jenis pakan.
- 
-### Langkah 1: Eksplorasi
- 
+
+**Interpretasi:** Grafik Tukey HSD memperlihatkan selisih rata-rata beserta interval kepercayaan untuk setiap pasangan metode. Interval yang tidak melewati angka nol menunjukkan adanya perbedaan rata-rata yang signifikan pada taraf 5%.
+
+# Studi Kasus Komprehensif: Pakan Anak Ayam (`chickwts`)
+
+Dataset `chickwts` merupakan data bawaan R yang berisi berat anak ayam berdasarkan enam jenis pakan. Tujuan analisis adalah mengetahui apakah jenis pakan berpengaruh terhadap rata-rata berat anak ayam.
+
+## Langkah 1: Eksplorasi Data
+
 ```{r}
 ck <- chickwts
-ck$feed <- reorder(ck$feed, ck$weight, FUN = median)
-kable(do.call(rbind, tapply(ck$weight, ck$feed, function(v)
-  round(c(n = length(v), Mean = mean(v), SD = sd(v)), 1))),
-  caption = "Berat per pakan (gram)")
+
+ck$feed <- reorder(
+  ck$feed,
+  ck$weight,
+  FUN = median
+)
+
+ringkasan_ck <- do.call(
+  rbind,
+  tapply(
+    ck$weight,
+    ck$feed,
+    function(v) {
+      round(
+        c(
+          n = length(v),
+          Mean = mean(v),
+          SD = sd(v)
+        ),
+        1
+      )
+    }
+  )
+)
+
+knitr::kable(
+  ringkasan_ck,
+  caption = "Berat anak ayam berdasarkan jenis pakan (gram)"
+)
 ```
- 
+
+**Interpretasi:** Tabel menunjukkan jumlah pengamatan, rata-rata berat, dan standar deviasi untuk setiap jenis pakan. Berdasarkan materi, rata-rata berat tertinggi terdapat pada kelompok sunflower dan casein, sedangkan rata-rata terendah terdapat pada kelompok horsebean.
+
 ```{r}
 par(mar = c(7, 4, 3, 1))
-boxplot(weight ~ feed, data = ck, col = "#c6dbef", las = 2, xlab = "",
-        ylab = "Berat (gram)", main = "Berat Anak Ayam per Jenis Pakan")
-stripchart(weight ~ feed, data = ck, vertical = TRUE, add = TRUE, method = "jitter",
-           pch = 16, col = rgb(0, 0, 0, 0.4))
+
+boxplot(
+  weight ~ feed,
+  data = ck,
+  col = "#c6dbef",
+  las = 2,
+  xlab = "",
+  ylab = "Berat (gram)",
+  main = "Berat Anak Ayam per Jenis Pakan"
+)
+
+stripchart(
+  weight ~ feed,
+  data = ck,
+  vertical = TRUE,
+  add = TRUE,
+  method = "jitter",
+  pch = 16,
+  col = rgb(0, 0, 0, 0.4)
+)
+
 par(mar = c(5, 4, 4, 2) + 0.1)
 ```
- 
-### Langkah 2: Hipotesis dan ANOVA
- 
-$H_0$: rata-rata berat sama untuk keenam pakan; $H_1$: setidaknya satu pakan berbeda; $\alpha = 0{,}05$.
- 
+
+**Interpretasi:** Boxplot memperlihatkan perbedaan sebaran berat anak ayam pada enam jenis pakan. Kelompok sunflower dan casein cenderung memiliki berat lebih tinggi dibandingkan kelompok horsebean. Grafik ini memberikan gambaran awal bahwa jenis pakan mungkin berkaitan dengan perbedaan berat anak ayam.
+
+## Langkah 2: Hipotesis dan ANOVA
+
+Hipotesis yang digunakan:
+
+- \(H_0\): rata-rata berat anak ayam sama untuk keenam jenis pakan.
+- \(H_1\): setidaknya terdapat satu jenis pakan dengan rata-rata berat yang berbeda.
+- \(\alpha = 0,05\).
+
 ```{r}
 model_ck <- aov(weight ~ feed, data = ck)
+
 summary(model_ck)
 ```
- 
+
+**Interpretasi:** Berdasarkan hasil pada materi, nilai F sebesar 15,37 dengan *p-value* sebesar 5,94 × 10⁻¹⁰. Karena *p-value* lebih kecil dari 0,05, maka \(H_0\) ditolak. Artinya, terdapat perbedaan rata-rata berat anak ayam yang signifikan berdasarkan jenis pakan.
+
 ```{r}
 ss_ck <- summary(model_ck)[[1]][["Sum Sq"]]
-c(eta_kuadrat = round(ss_ck[1] / sum(ss_ck), 3))
+
+c(
+  eta_kuadrat = round(
+    ss_ck[1] / sum(ss_ck),
+    3
+  )
+)
 ```
- 
-### Langkah 3: Asumsi
- 
+
+**Interpretasi:** Nilai eta squared sebesar 0,542 menunjukkan bahwa sekitar 54,2% variasi berat anak ayam dapat dijelaskan oleh jenis pakan. Dengan demikian, jenis pakan memberikan kontribusi yang cukup besar terhadap variasi berat pada data ini.
+
+## Langkah 3: Pemeriksaan Asumsi
+
 ```{r}
 par(mfrow = c(1, 2))
-qqnorm(residuals(model_ck), pch = 16, col = "#4C72B0", main = "QQ-plot residual")
-qqline(residuals(model_ck), col = "firebrick", lwd = 2)
-plot(fitted(model_ck), residuals(model_ck), pch = 16, col = "#4C72B0",
-     xlab = "Fitted", ylab = "Residual", main = "Residual vs fitted"); abline(h = 0, lty = 2)
+
+qqnorm(
+  residuals(model_ck),
+  pch = 16,
+  col = "#4C72B0",
+  main = "QQ-plot residual"
+)
+qqline(
+  residuals(model_ck),
+  col = "firebrick",
+  lwd = 2
+)
+
+plot(
+  fitted(model_ck),
+  residuals(model_ck),
+  pch = 16,
+  col = "#4C72B0",
+  xlab = "Fitted",
+  ylab = "Residual",
+  main = "Residual vs fitted"
+)
+abline(h = 0, lty = 2)
+
 par(mfrow = c(1, 1))
-sd_ck <- tapply(ck$weight, ck$feed, sd)
-round(max(sd_ck) / min(sd_ck), 2)
 ```
- 
+
+**Interpretasi:** QQ-plot digunakan untuk menilai normalitas residual. Pada materi, titik-titik residual secara umum mengikuti garis diagonal. Grafik residual terhadap nilai *fitted* digunakan untuk melihat apakah terdapat pola penyebaran tertentu. Kedua grafik membantu mengevaluasi kelayakan asumsi ANOVA.
+
 ```{r}
-oneway.test(weight ~ feed, data = ck)   # pembanding yang tidak mengasumsikan varians sama
+sd_ck <- tapply(ck$weight, ck$feed, sd)
+
+round(
+  max(sd_ck) / min(sd_ck),
+  2
+)
 ```
- 
-### Langkah 4: Tukey HSD
- 
+
+**Interpretasi:** Rasio standar deviasi terbesar terhadap terkecil pada materi adalah 1,68. Nilai tersebut masih berada di bawah pedoman praktis 2, sehingga perbedaan varians antarkelompok tidak terlalu besar.
+
+```{r}
+oneway.test(weight ~ feed, data = ck)
+```
+
+**Interpretasi:** Welch ANOVA digunakan sebagai pembanding karena tidak mensyaratkan kesamaan varians. Berdasarkan hasil pada materi, *p-value* sebesar 1,177 × 10⁻⁸ lebih kecil dari 0,05. Artinya, kesimpulan bahwa terdapat perbedaan rata-rata berat berdasarkan jenis pakan tetap didukung oleh Welch ANOVA.
+
+## Langkah 4: Uji Lanjut Tukey HSD
+
 ```{r}
 tk <- TukeyHSD(model_ck)
+
 tk_tab <- as.data.frame(tk$feed)
-tk_tab$signifikan <- ifelse(tk_tab$`p adj` <= 0.05, "Ya", "Tidak")
-kable(round(tk_tab[order(tk_tab$`p adj`), 1:4], 3), caption = "Tukey HSD: semua pasangan pakan")
+
+tk_tab$signifikan <- ifelse(
+  tk_tab$`p adj` <= 0.05,
+  "Ya",
+  "Tidak"
+)
+
+knitr::kable(
+  round(
+    tk_tab[order(tk_tab$`p adj`), 1:4],
+    3
+  ),
+  caption = "Hasil Tukey HSD untuk seluruh pasangan jenis pakan"
+)
 ```
- 
+
+**Interpretasi:** Hasil Tukey HSD menunjukkan pasangan jenis pakan yang berbeda secara signifikan berdasarkan nilai `p adj`. Pasangan dengan *p-value* terkoreksi lebih kecil atau sama dengan 0,05 dinyatakan berbeda signifikan. Pada materi, beberapa pasangan seperti sunflower-horsebean dan casein-horsebean menunjukkan perbedaan yang signifikan. Sementara itu, casein dan sunflower tidak menunjukkan perbedaan berat yang signifikan satu sama lain.
+
 ```{r}
-#| fig-height: 6
-par(mar = c(5, 12, 3, 2)); plot(tk, las = 1, cex.axis = 0.7); par(mar = c(5, 4, 4, 2) + 0.1)
+par(mar = c(5, 12, 3, 2))
+
+plot(
+  tk,
+  las = 1,
+  cex.axis = 0.7
+)
+
+par(mar = c(5, 4, 4, 2) + 0.1)
 ```
- 
-### Pertanyaan Diskusi dan Jawaban
- 
-**1. Apakah jenis pakan berpengaruh terhadap berat?**
- 
-Ya. $F(5, 65) = 15.36$, $p < 0{,}001$, dengan $\eta^2 = 0.54$ -- sekitar 54% variasi berat dijelaskan oleh jenis pakan (efek besar). Welch ANOVA memberikan kesimpulan yang sama.
- 
-**2. Apakah asumsi terpenuhi?**
- 
-Residual kira-kira normal dan rasio SD terbesar/terkecil sekitar 1.7 (di bawah 2). Ukuran kelompok hampir seimbang (10--14). ANOVA klasik layak dipakai.
- 
-**3. Pakan mana yang sebaiknya dipilih?**
- 
-*Casein* dan *sunflower* menghasilkan berat tertinggi dan **tidak berbeda signifikan** satu sama lain (*p adj* = 1). Keduanya berbeda signifikan dari *horsebean*. Keputusan antara *casein* dan *sunflower* dapat didasarkan pada **harga** dan ketersediaan, karena data tidak menunjukkan perbedaan berat yang meyakinkan.
- 
-**4. Mengapa tidak cukup melaporkan "ANOVA signifikan"?**
- 
-Karena ANOVA hanya menyatakan "ada perbedaan di suatu tempat". Keputusan praktis (pakan mana yang dipilih) membutuhkan uji lanjut dan besar selisih beserta selang kepercayaannya.
- 
-## Latihan Mandiri
- 
-### Latihan Utama: `PlantGrowth`
- 
-Dataset `PlantGrowth` berisi berat kering (`weight`) 30 tanaman dari tiga kelompok: kontrol (`ctrl`) dan dua perlakuan (`trt1`, `trt2`).
- 
-#### Tugas 1: Ringkasan dan visualisasi per kelompok
- 
+
+**Interpretasi:** Grafik Tukey HSD menunjukkan selisih rata-rata untuk seluruh pasangan jenis pakan beserta interval kepercayaannya. Interval yang tidak mencakup nol menunjukkan bahwa pasangan tersebut berbeda signifikan. Grafik ini membantu mengidentifikasi jenis pakan yang memiliki perbedaan berat anak ayam.
+
+## Pertanyaan Diskusi
+
+**1. Apakah jenis pakan berpengaruh terhadap berat anak ayam?**
+
+Ya. Hasil ANOVA menunjukkan nilai F(5, 65) sekitar 15,37 dengan *p-value* lebih kecil dari 0,001. Nilai eta squared sebesar 0,542 menunjukkan bahwa sekitar 54,2% variasi berat dapat dijelaskan oleh jenis pakan.
+
+**2. Apakah asumsi ANOVA terpenuhi?**
+
+Berdasarkan pemeriksaan pada materi, residual secara umum mendekati normal dan rasio standar deviasi terbesar terhadap terkecil sebesar 1,68. Oleh karena itu, asumsi ANOVA klasik dinilai cukup layak untuk digunakan.
+
+**3. Jenis pakan mana yang menghasilkan berat tertinggi?**
+
+Sunflower dan casein menghasilkan rata-rata berat tertinggi. Hasil Tukey HSD menunjukkan bahwa keduanya tidak berbeda signifikan satu sama lain. Pemilihan di antara keduanya dapat mempertimbangkan faktor lain seperti harga dan ketersediaan.
+
+**4. Mengapa tidak cukup hanya melaporkan hasil ANOVA signifikan?**
+
+Karena ANOVA hanya menunjukkan bahwa setidaknya terdapat satu rata-rata kelompok yang berbeda. Uji lanjut diperlukan untuk mengetahui pasangan kelompok mana yang memiliki perbedaan signifikan.
+
+# Latihan Mandiri
+
+## Latihan Utama: Dataset `PlantGrowth`
+
+Dataset `PlantGrowth` berisi berat kering tanaman pada tiga kelompok, yaitu kontrol (`ctrl`), perlakuan pertama (`trt1`), dan perlakuan kedua (`trt2`).
+
+### Tugas 1: Ringkasan dan Visualisasi per Kelompok
+
 ```{r}
-tapply(PlantGrowth$weight, PlantGrowth$group, function(v)
-  round(c(n = length(v), Mean = mean(v), SD = sd(v)), 3))
+tapply(
+  PlantGrowth$weight,
+  PlantGrowth$group,
+  function(v) {
+    round(
+      c(
+        n = length(v),
+        Mean = mean(v),
+        SD = sd(v)
+      ),
+      3
+    )
+  }
+)
 ```
- 
+
+**Interpretasi:** Ringkasan menunjukkan jumlah data, rata-rata, dan standar deviasi pada masing-masing kelompok. Berdasarkan materi, kelompok trt2 memiliki rata-rata berat kering tertinggi, sedangkan kelompok trt1 memiliki rata-rata terendah.
+
 ```{r}
-boxplot(weight ~ group, data = PlantGrowth, col = c("grey80", "#fdae6b", "#a1d99b"),
-        ylab = "Berat kering", main = "PlantGrowth")
+boxplot(
+  weight ~ group,
+  data = PlantGrowth,
+  col = c("grey80", "#fdae6b", "#a1d99b"),
+  ylab = "Berat kering",
+  main = "PlantGrowth"
+)
 ```
- 
-#### Tugas 2: Hitung SSB, SSW, SST, dan F secara manual
- 
+
+**Interpretasi:** Boxplot digunakan untuk membandingkan distribusi berat kering tanaman pada ketiga kelompok. Grafik memperlihatkan perbedaan posisi median dan penyebaran data sehingga dapat digunakan sebagai eksplorasi awal sebelum melakukan ANOVA.
+
+### Tugas 2: Menghitung SSB, SSW, SST, dan F secara Manual
+
 ```{r}
-yp <- PlantGrowth$weight; gp <- PlantGrowth$group
-mp <- tapply(yp, gp, mean); np <- tapply(yp, gp, length); gm <- mean(yp)
-SSBp <- sum(np * (mp - gm)^2); SSWp <- sum((yp - mp[gp])^2)
+yp <- PlantGrowth$weight
+gp <- PlantGrowth$group
+
+mp <- tapply(yp, gp, mean)
+np <- tapply(yp, gp, length)
+gm <- mean(yp)
+
+SSBp <- sum(np * (mp - gm)^2)
+SSWp <- sum((yp - mp[gp])^2)
+
 Fp <- (SSBp / 2) / (SSWp / 27)
-round(c(SSB = SSBp, SSW = SSWp, SST = SSBp + SSWp, F = Fp, p = 1 - pf(Fp, 2, 27)), 4)
+
+round(
+  c(
+    SSB = SSBp,
+    SSW = SSWp,
+    SST = SSBp + SSWp,
+    F = Fp,
+    p = 1 - pf(Fp, 2, 27)
+  ),
+  4
+)
 ```
- 
-#### Tugas 3: Periksa dengan `aov()` dan periksa asumsi
- 
+
+**Interpretasi:** Perhitungan manual menghasilkan nilai SSB, SSW, SST, statistik F, dan *p-value*. Berdasarkan hasil pada materi, nilai F sebesar 4,8461 dan *p-value* sebesar 0,0159. Karena *p-value* lebih kecil dari 0,05, terdapat perbedaan rata-rata berat kering yang signifikan pada setidaknya satu kelompok.
+
+### Tugas 3: Memeriksa dengan `aov()` dan Memeriksa Asumsi
+
 ```{r}
-model_pg <- aov(weight ~ group, data = PlantGrowth)
+model_pg <- aov(
+  weight ~ group,
+  data = PlantGrowth
+)
+
 summary(model_pg)
 ```
- 
+
+**Interpretasi:** Hasil ANOVA menghasilkan nilai F sebesar 4,846 dan *p-value* sebesar 0,0159. Karena *p-value* lebih kecil dari 0,05, maka \(H_0\) ditolak. Artinya, terdapat perbedaan rata-rata berat kering tanaman di antara ketiga kelompok.
+
 ```{r}
-round(max(tapply(yp, gp, sd)) / min(tapply(yp, gp, sd)), 2)
+round(
+  max(tapply(yp, gp, sd)) /
+    min(tapply(yp, gp, sd)),
+  2
+)
 ```
- 
-#### Tugas 4: Uji lanjut Tukey HSD
- 
+
+**Interpretasi:** Rasio standar deviasi digunakan untuk melihat kesamaan penyebaran data antarkelompok. Berdasarkan hasil pada materi, rasio sebesar 1,79 menunjukkan bahwa perbedaan standar deviasi antarkelompok masih relatif wajar menurut pedoman praktis yang digunakan.
+
+### Tugas 4: Uji Lanjut Tukey HSD
+
 ```{r}
 TukeyHSD(model_pg)
 ```
- 
-#### Tugas 5: Tuliskan kesimpulan
- 
-**Jawaban:** ANOVA menunjukkan perbedaan rata-rata berat antarkelompok, $F(2, 27) = 4.85$, $p = 0.0159$, $\eta^2 = 0.26$. Tukey HSD menunjukkan perbedaan signifikan hanya antara **trt1 dan trt2** (trt2 lebih berat); tidak satu pun perlakuan berbeda signifikan dari kontrol. Artinya, belum ada bukti bahwa masing-masing perlakuan lebih baik daripada tanpa perlakuan -- temuan yang tidak akan terlihat jika kita hanya berhenti pada "ANOVA signifikan".
- 
-#### Tugas 6 (Tantangan): `InsectSprays` dan pelanggaran asumsi
- 
-Dataset `InsectSprays` berisi jumlah serangga (`count`) setelah disemprot enam jenis insektisida.
- 
+
+**Interpretasi:** Tukey HSD menunjukkan bahwa pasangan trt2-trt1 memiliki perbedaan rata-rata yang signifikan dengan *p adj* sekitar 0,012. Sementara itu, pasangan trt1-ctrl dan trt2-ctrl tidak menunjukkan perbedaan signifikan karena nilai *p adj* lebih besar dari 0,05.
+
+### Tugas 5: Kesimpulan
+
+Berdasarkan hasil ANOVA, terdapat perbedaan rata-rata berat kering tanaman antarkelompok dengan F(2, 27) = 4,85 dan *p-value* = 0,0159. Hasil Tukey HSD menunjukkan bahwa perbedaan signifikan hanya ditemukan antara kelompok trt1 dan trt2, dengan rata-rata kelompok trt2 lebih tinggi. Sementara itu, tidak ditemukan perbedaan signifikan antara kelompok kontrol dan masing-masing kelompok perlakuan. Dengan demikian, hasil ANOVA perlu dilengkapi dengan uji lanjut agar kesimpulan lebih jelas.
+
+## Tugas 6 (Tantangan): `InsectSprays` dan Pelanggaran Asumsi
+
+Dataset `InsectSprays` berisi jumlah serangga setelah penggunaan enam jenis insektisida.
+
 ```{r}
-sd_is <- tapply(InsectSprays$count, InsectSprays$spray, sd)
-round(c(Rasio_SD = max(sd_is) / min(sd_is)), 2)
+sd_is <- tapply(
+  InsectSprays$count,
+  InsectSprays$spray,
+  sd
+)
+
+round(
+  c(Rasio_SD = max(sd_is) / min(sd_is)),
+  2
+)
 ```
- 
+
+**Interpretasi:** Rasio standar deviasi digunakan untuk melihat kesamaan varians antarkelompok. Berdasarkan hasil pada materi, rasio sebesar 3,59 menunjukkan perbedaan penyebaran yang cukup besar sehingga asumsi kesamaan varians pada ANOVA klasik perlu diperhatikan.
+
 ```{r}
 par(mfrow = c(1, 2))
-boxplot(count ~ spray, data = InsectSprays, col = "#c6dbef", main = "Skala asli")
-boxplot(sqrt(count) ~ spray, data = InsectSprays, col = "#a1d99b", main = "Akar kuadrat")
+
+boxplot(
+  count ~ spray,
+  data = InsectSprays,
+  col = "#c6dbef",
+  main = "Skala asli"
+)
+
+boxplot(
+  sqrt(count) ~ spray,
+  data = InsectSprays,
+  col = "#a1d99b",
+  main = "Akar kuadrat"
+)
+
 par(mfrow = c(1, 1))
-round(c(Rasio_SD_akar = max(tapply(sqrt(InsectSprays$count), InsectSprays$spray, sd)) /
-          min(tapply(sqrt(InsectSprays$count), InsectSprays$spray, sd))), 2)
 ```
- 
+
+**Interpretasi:** Grafik skala asli menunjukkan penyebaran jumlah serangga yang berbeda antarkelompok. Setelah transformasi akar kuadrat, penyebaran data menjadi lebih seimbang. Transformasi ini dapat membantu menstabilkan varians pada data hitungan.
+
 ```{r}
-oneway.test(count ~ spray, data = InsectSprays)
-summary(aov(sqrt(count) ~ spray, data = InsectSprays))
+round(
+  c(
+    Rasio_SD_akar =
+      max(
+        tapply(
+          sqrt(InsectSprays$count),
+          InsectSprays$spray,
+          sd
+        )
+      ) /
+      min(
+        tapply(
+          sqrt(InsectSprays$count),
+          InsectSprays$spray,
+          sd
+        )
+      )
+  ),
+  2
+)
 ```
- 
-**Jawaban:** pada skala asli, rasio SD jauh di atas 2 -- kelompok bermean besar juga bervarians besar (khas data hitungan). Dua solusi: **Welch ANOVA**, atau **transformasi akar kuadrat** yang menstabilkan varians. Keduanya menunjukkan perbedaan yang sangat signifikan antarjenis insektisida.
- 
-### Latihan Tambahan (Self-Check)
- 
-Kerjakan soal-soal berikut secara mandiri sebelum melihat kunci jawaban pada komentar kode.
- 
-**Soal A.** Lengkapi tabel ANOVA: $k = 4$ kelompok, $N = 40$, SSB = 360, SST = 1.260. Hitung df, MS, F, dan keputusan pada $\alpha = 0{,}05$.
- 
+
+**Interpretasi:** Setelah transformasi akar kuadrat, rasio standar deviasi pada materi turun menjadi 1,54. Hal ini menunjukkan bahwa penyebaran data antarkelompok menjadi lebih seimbang dibandingkan skala asli.
+
 ```{r}
-# Kunci jawaban:
-# SSW = 1260 - 360 = 900 ; dfB = 3 ; dfW = 36 ; dfT = 39
-# MSB = 120 ; MSW = 25 ; F = 4.8
-qf(0.95, 3, 36)      # F kritis = 2.87 -> F > F kritis -> tolak H0
-1 - pf(4.8, 3, 36)   # p = 0.0065 ; eta^2 = 360/1260 = 0.286
+oneway.test(
+  count ~ spray,
+  data = InsectSprays
+)
 ```
- 
-**Soal B.** Mengapa $H_1$ pada ANOVA tidak boleh ditulis "$\mu_1 \neq \mu_2 \neq \mu_3$"?
- 
+
+**Interpretasi:** Welch ANOVA menghasilkan *p-value* yang sangat kecil, yaitu sekitar 7,999 × 10⁻¹² pada materi. Karena lebih kecil dari 0,05, terdapat perbedaan rata-rata jumlah serangga yang signifikan di antara jenis insektisida.
+
 ```{r}
-# Kunci jawaban:
-# Karena H1 ANOVA hanya menyatakan SETIDAKNYA SATU mean berbeda. Penulisan
-# "mu1 != mu2 != mu3" menyiratkan semua mean berbeda satu sama lain, padahal ANOVA
-# signifikan bisa terjadi walaupun hanya satu kelompok yang berbeda dari lainnya.
+summary(
+  aov(
+    sqrt(count) ~ spray,
+    data = InsectSprays
+  )
+)
 ```
- 
-**Soal C.** Dua sampel: $n_1 = 13$, $s_1 = 8{,}2$; $n_2 = 16$, $s_2 = 4{,}9$. Uji kesamaan varians (dua arah, $\alpha = 0{,}05$).
- 
+
+**Interpretasi:** ANOVA pada data yang telah ditransformasi menghasilkan nilai F sekitar 44,8 dengan *p-value* lebih kecil dari 0,001. Hasil tersebut menunjukkan bahwa perbedaan jumlah serangga antarkelompok tetap signifikan setelah transformasi akar kuadrat.
+
+## Latihan Tambahan (Self-Check)
+
+### Soal A: Melengkapi Tabel ANOVA
+
+Diketahui \(k = 4\), \(N = 40\), SSB = 360, dan SST = 1.260.
+
 ```{r}
-# Kunci jawaban:
-F <- 8.2^2 / 4.9^2            # 2.80 ; df = 12 dan 15
-qf(0.975, 12, 15)             # F kritis atas = 2.96
-2 * (1 - pf(F, 12, 15))       # p = 0.063 -> gagal menolak H0 pada 5%
+SSB_A <- 360
+SST_A <- 1260
+k_A <- 4
+N_A <- 40
+
+SSW_A <- SST_A - SSB_A
+
+dfB_A <- k_A - 1
+dfW_A <- N_A - k_A
+dfT_A <- N_A - 1
+
+MSB_A <- SSB_A / dfB_A
+MSW_A <- SSW_A / dfW_A
+
+F_A <- MSB_A / MSW_A
+p_A <- 1 - pf(F_A, dfB_A, dfW_A)
+F_kritis_A <- qf(0.95, dfB_A, dfW_A)
+
+c(
+  SSW = SSW_A,
+  dfB = dfB_A,
+  dfW = dfW_A,
+  dfT = dfT_A,
+  MSB = MSB_A,
+  MSW = MSW_A,
+  F = F_A,
+  p_value = p_A,
+  F_kritis = F_kritis_A,
+  eta_kuadrat = SSB_A / SST_A
+)
 ```
- 
-**Soal D.** Seorang peneliti membandingkan 5 kelompok. ANOVA menghasilkan $p = 0{,}21$, tetapi ia tetap menjalankan uji t untuk semua pasangan dan melaporkan satu pasangan dengan $p = 0{,}03$ sebagai "temuan penting". Kritik praktik ini.
- 
+
+**Interpretasi:** Nilai SSW diperoleh dari SST dikurangi SSB. Selanjutnya, derajat bebas digunakan untuk menghitung MSB dan MSW. Berdasarkan hasil perhitungan, F hitung sebesar 4,8 lebih besar daripada F kritis sekitar 2,87 dan *p-value* sekitar 0,0065. Dengan demikian, \(H_0\) ditolak pada taraf signifikansi 5%.
+
+### Soal B: Penulisan Hipotesis Alternatif
+
+Hipotesis alternatif ANOVA tidak boleh ditulis sebagai \(\mu_1 \ne \mu_2 \ne \mu_3\), karena bentuk tersebut menyiratkan bahwa seluruh rata-rata berbeda satu sama lain. Hipotesis alternatif yang benar adalah **setidaknya terdapat satu rata-rata kelompok yang berbeda**.
+
+### Soal C: Uji Kesamaan Dua Varians
+
+Diketahui \(n_1 = 13\), \(s_1 = 8,2\), \(n_2 = 16\), dan \(s_2 = 4,9\). Pengujian dilakukan dua arah dengan taraf signifikansi 5%.
+
 ```{r}
-# Kunci jawaban:
-# (1) ANOVA tidak menolak H0, sehingga tidak ada dasar melakukan uji lanjut.
-# (2) 10 uji t tanpa koreksi -> peluang minimal satu false positive ~ 40%.
-# (3) p = 0.03 tidak signifikan setelah koreksi (Bonferroni: 0.05/10 = 0.005; Tukey juga
-#     akan memberikan p adj yang lebih besar). Ini p-hacking.
+F_C <- 8.2^2 / 4.9^2
+
+df1_C <- 13 - 1
+df2_C <- 16 - 1
+
+F_kritis_C <- qf(0.975, df1_C, df2_C)
+
+p_C <- 2 * (
+  1 - pf(F_C, df1_C, df2_C)
+)
+
+c(
+  F = F_C,
+  df1 = df1_C,
+  df2 = df2_C,
+  F_kritis_atas = F_kritis_C,
+  p_value = p_C
+)
 ```
- 
-## Kesalahan Umum dalam Uji F dan ANOVA
- 
-1. **Melakukan banyak uji t alih-alih ANOVA** -- kesalahan Tipe I keseluruhan melonjak.
-2. **Menafsirkan ANOVA signifikan sebagai "semua mean berbeda"** -- yang benar: setidaknya satu berbeda.
-3. **Berhenti pada ANOVA tanpa uji lanjut** -- keputusan praktis membutuhkan informasi pasangan mana yang berbeda.
-4. **Melakukan uji lanjut ketika ANOVA tidak signifikan** -- bentuk *p-hacking*.
-5. **Memakai uji F dua varians sebagai "gerbang" pemilihan uji t** -- uji F sangat peka terhadap ketidaknormalan; gunakan Welch.
-6. **Mengabaikan asumsi kesamaan varians** pada data hitungan atau data yang menceng -- gunakan Welch ANOVA atau transformasi.
-7. **Memeriksa normalitas data mentah gabungan** alih-alih residual per kelompok.
-8. **Hanya melaporkan *p-value*** -- sertakan F, df (dua angka), $\eta^2$, dan selisih mean dengan CI.
-9. **Menyebut ANOVA pada data observasional sebagai bukti sebab-akibat** -- tanpa pengacakan, perbedaan kelompok bisa karena *confounding*.
-10. **Salah menulis derajat bebas** -- F selalu dilaporkan dengan dua df: $F(k-1, N-k)$.
- 
-## Cheat Sheet: Fungsi R yang Digunakan
- 
-| Fungsi | Kegunaan |
-|:---------------------------------------|:---------------------------------------|
+
+**Interpretasi:** Nilai F hitung sekitar 2,80 dan *p-value* sekitar 0,063. Karena *p-value* lebih besar dari 0,05, maka \(H_0\) gagal ditolak. Artinya, belum terdapat bukti yang cukup untuk menyatakan bahwa kedua varians berbeda secara signifikan.
+
+### Soal D: Kritik terhadap Uji Lanjut Tanpa Dasar ANOVA
+
+Jika ANOVA menghasilkan *p-value* 0,21, maka hasil tersebut tidak signifikan pada taraf 5%. Melakukan banyak uji t tanpa koreksi setelah hasil ANOVA tidak signifikan dapat meningkatkan peluang kesalahan Tipe I. Melaporkan satu pasangan dengan *p-value* 0,03 sebagai temuan penting tanpa mempertimbangkan koreksi pengujian merupakan praktik yang tidak tepat dan dapat mengarah pada *p-hacking*.
+
+# Kesalahan Umum dalam Uji F dan ANOVA
+
+Beberapa kesalahan yang perlu dihindari dalam melakukan analisis:
+
+1. Melakukan banyak uji t tanpa koreksi sebagai pengganti ANOVA.
+2. Mengartikan ANOVA signifikan sebagai seluruh rata-rata kelompok berbeda.
+3. Tidak melakukan uji lanjut ketika diperlukan untuk mengetahui pasangan yang berbeda.
+4. Melakukan uji lanjut tanpa dasar yang memadai ketika ANOVA tidak signifikan.
+5. Menggunakan uji F dua varians sebagai satu-satunya dasar memilih uji t pooled atau Welch.
+6. Mengabaikan asumsi kesamaan varians, terutama pada data hitungan atau data menceng.
+7. Memeriksa normalitas data mentah gabungan, bukan residual pada model.
+8. Hanya melaporkan *p-value* tanpa statistik F, derajat bebas, besar efek, dan informasi selisih rata-rata.
+9. Menganggap hasil ANOVA pada data observasional sebagai bukti sebab-akibat tanpa mempertimbangkan faktor pengganggu.
+10. Salah menuliskan derajat bebas. Statistik F ANOVA dilaporkan menggunakan dua derajat bebas, yaitu \(F(k-1, N-k)\).
+
+**Interpretasi:** Kesalahan tersebut dapat menyebabkan hasil analisis dan kesimpulan menjadi kurang tepat. Oleh karena itu, pemilihan metode pengujian, pemeriksaan asumsi, dan pelaporan hasil perlu dilakukan secara berurutan dan sesuai tujuan analisis.
+
+# Cheat Sheet: Fungsi R yang Digunakan
+
+| Fungsi R | Kegunaan |
+|:---|:---|
 | `var.test(x, y)` | Uji F kesamaan dua varians |
 | `df()`, `pf()`, `qf()` | Kepadatan, peluang, dan nilai kritis distribusi F |
-| `aov(y ~ g, data)` | One-Way ANOVA |
-| `summary(model)` | Tabel ANOVA (Df, Sum Sq, Mean Sq, F value, Pr(>F)) |
-| `summary(model)[[1]][["F value"]]` | Mengambil nilai F dari tabel |
-| `residuals(model)`, `fitted(model)` | Residual dan nilai *fitted* (mean kelompok) |
+| `aov(y ~ g, data)` | Melakukan One-Way ANOVA |
+| `summary(model)` | Menampilkan tabel ANOVA |
+| `residuals(model)` | Mengambil nilai residual |
+| `fitted(model)` | Mengambil nilai hasil estimasi model |
 | `qqnorm()`, `qqline()` | Memeriksa normalitas residual |
-| `bartlett.test(y ~ g)` | Uji kesamaan varians beberapa kelompok (peka ketidaknormalan) |
-| `oneway.test(y ~ g)` | Welch ANOVA (tanpa asumsi varians sama) |
-| `TukeyHSD(model)` / `plot(TukeyHSD(model))` | Uji lanjut Tukey HSD dan grafiknya |
-| `pairwise.t.test(y, g, p.adjust.method)` | Uji t semua pasangan dengan/tanpa koreksi |
-| `reorder(g, y, FUN = median)` | Mengurutkan level faktor menurut median |
-| `droplevels(df)` | Membuang level faktor yang tidak terpakai |
-| `choose(k, 2)` | Banyaknya pasangan dari $k$ kelompok |
- 
-## Glosarium Istilah
- 
-| Istilah | Definisi Singkat |
-|:------------------------------|:------------------------------------------------|
-| **Distribusi F** | Distribusi rasio dua varians; positif dan menjulur kanan |
-| **Uji F Dua Varians** | Uji $H_0: \sigma_1^2 = \sigma_2^2$ dengan $F = s_1^2/s_2^2$ |
-| **ANOVA** | Analisis varians untuk menguji kesamaan beberapa mean |
-| **Faktor / Taraf** | Variabel kategorik pengelompok / kategori-kategorinya |
-| **Grand Mean** | Mean seluruh observasi |
-| **SST** | Jumlah kuadrat total |
-| **SSB** | Jumlah kuadrat antarkelompok |
-| **SSW (SSE)** | Jumlah kuadrat dalam kelompok (residual) |
-| **Mean Square (MS)** | SS dibagi derajat bebasnya |
-| **Statistik F (ANOVA)** | $MSB/MSW$; rasio sinyal terhadap derau |
-| **Residual** | Selisih observasi dengan mean kelompoknya |
-| **Welch ANOVA** | ANOVA tanpa asumsi kesamaan varians |
-| **Eta Squared ($\eta^2$)** | Proporsi variasi total yang dijelaskan oleh faktor |
-| **Post-hoc** | Uji lanjut setelah ANOVA untuk menemukan pasangan yang berbeda |
-| **Tukey HSD** | Uji lanjut semua pasangan dengan kendali kesalahan Tipe I keseluruhan |
-| **Familywise Error Rate** | Peluang setidaknya satu kesalahan Tipe I dalam sekumpulan uji |
- 
-## Rangkuman dan Kesimpulan
- 
-1. **Banyak uji t menggelembungkan kesalahan Tipe I**; ANOVA menguji kesamaan $k$ mean dengan **satu** uji.
-2. **Distribusi F** adalah distribusi rasio dua varians. Uji F dua varians ada, tetapi sangat peka terhadap ketidaknormalan.
-3. **ANOVA membandingkan variasi antarkelompok dengan variasi dalam kelompok**: SST = SSB + SSW dan $F = MSB/MSW$.
-4. **Asumsi**: independensi, normalitas residual, dan kesamaan varians. Jika varians berbeda, gunakan **Welch ANOVA** atau transformasi.
-5. **ANOVA signifikan hanya berarti "ada perbedaan di suatu tempat"**: lanjutkan dengan **Tukey HSD** dan laporkan $\eta^2$ serta selisih mean dengan CI.
- 
-**Jembatan ke sesi berikutnya:** bagaimana jika ada **dua** faktor sekaligus -- misalnya jenis suplemen **dan** dosis pada `ToothGrowth`? Pertemuan 13 membahas **Two-Way ANOVA**, termasuk konsep **interaksi**: efek satu faktor yang bergantung pada taraf faktor lainnya.
+| `bartlett.test(y ~ g)` | Menguji kesamaan varians beberapa kelompok |
+| `oneway.test(y ~ g)` | Melakukan Welch ANOVA secara default |
+| `TukeyHSD(model)` | Melakukan uji lanjut Tukey HSD |
+| `pairwise.t.test()` | Membandingkan semua pasangan kelompok dengan uji t |
+| `reorder(g, y, FUN = median)` | Mengurutkan level faktor berdasarkan median |
+| `droplevels(df)` | Menghapus level faktor yang tidak terpakai |
+| `choose(k, 2)` | Menghitung jumlah pasangan dari k kelompok |
+
+**Interpretasi:** Fungsi-fungsi tersebut membantu menjalankan analisis mulai dari pemeriksaan varians, perhitungan ANOVA, pemeriksaan asumsi, hingga uji lanjut. Penggunaan fungsi yang tepat membuat proses analisis lebih sistematis dan mudah direproduksi.
+
+# Glosarium Istilah
+
+| Istilah | Definisi |
+|:---|:---|
+| Distribusi F | Distribusi rasio dua varians yang bernilai positif dan menceng ke kanan |
+| Uji F Dua Varians | Pengujian kesamaan dua varians populasi |
+| ANOVA | Analisis varians untuk menguji kesamaan beberapa rata-rata |
+| Faktor | Variabel kategorik yang digunakan untuk membentuk kelompok |
+| Taraf | Kategori atau tingkat pada suatu faktor |
+| Grand Mean | Rata-rata seluruh observasi |
+| SST | Jumlah kuadrat total |
+| SSB | Jumlah kuadrat antarkelompok |
+| SSW (SSE) | Jumlah kuadrat dalam kelompok atau residual |
+| Mean Square (MS) | Jumlah kuadrat dibagi derajat bebas |
+| Statistik F ANOVA | Rasio MSB terhadap MSW |
+| Residual | Selisih observasi dengan rata-rata kelompoknya |
+| Welch ANOVA | ANOVA yang tidak mengasumsikan kesamaan varians |
+| Eta Squared (\(\eta^2\)) | Proporsi variasi total yang dijelaskan oleh faktor |
+| Post-hoc | Uji lanjut setelah ANOVA |
+| Tukey HSD | Uji lanjut untuk membandingkan seluruh pasangan kelompok |
+| Familywise Error Rate | Peluang minimal satu kesalahan Tipe I dalam sekumpulan pengujian |
+
+**Interpretasi:** Glosarium membantu memahami istilah penting yang digunakan dalam Uji F dan One-Way ANOVA. Pemahaman istilah tersebut diperlukan agar proses analisis dan penafsiran hasil dapat dilakukan dengan benar.
+
+# Rangkuman dan Kesimpulan
+
+Berdasarkan pembahasan mengenai Uji F dan One-Way ANOVA, terdapat beberapa konsep penting yang perlu dipahami:
+
+Uji F dua varians digunakan untuk menguji apakah dua populasi memiliki varians yang sama. Pengujian ini menggunakan rasio varians sampel dan mengacu pada distribusi F.
+One-Way ANOVA digunakan untuk menguji apakah terdapat perbedaan rata-rata pada tiga kelompok atau lebih berdasarkan satu faktor. Pengujian dilakukan dengan membandingkan variasi antarkelompok dan variasi dalam kelompok.
+Dekomposisi variasi merupakan dasar perhitungan ANOVA, dengan hubungan antara jumlah kuadrat total, antarkelompok, dan dalam kelompok yang dinyatakan sebagai:
+S
+S
+T
+=
+S
+S
+B
++
+S
+S
+W
+Statistik F ANOVA diperoleh dari perbandingan Mean Square Between (MSB) dengan Mean Square Within (MSW). Nilai F yang besar menunjukkan bahwa variasi antarkelompok relatif lebih besar dibandingkan variasi dalam kelompok.
+Pemeriksaan asumsi ANOVA meliputi independensi observasi, normalitas residual, dan kesamaan varians. Pemeriksaan ini diperlukan untuk memastikan bahwa metode yang digunakan sesuai dengan karakteristik data.
+Welch ANOVA dapat digunakan sebagai alternatif ketika asumsi kesamaan varians tidak terpenuhi, sedangkan Tukey HSD digunakan untuk mengidentifikasi pasangan kelompok yang memiliki perbedaan rata-rata secara signifikan.
+Ukuran besar efek (eta squared) digunakan untuk mengetahui proporsi variasi total yang dapat dijelaskan oleh faktor yang diteliti. Dengan demikian, hasil analisis tidak hanya menunjukkan signifikansi statistik, tetapi juga memberikan gambaran mengenai besarnya pengaruh faktor terhadap variasi data.
+
+
+Uji F dan One-Way ANOVA merupakan metode statistik yang memiliki peran penting dalam analisis perbedaan varians dan rata-rata antarkelompok. Uji F digunakan untuk mengevaluasi kesamaan dua varians, sedangkan One-Way ANOVA digunakan untuk mengetahui apakah terdapat perbedaan rata-rata pada beberapa kelompok.
+
+Melalui proses perhitungan manual maupun penggunaan fungsi R seperti var.test(), aov(), oneway.test(), dan TukeyHSD(), analisis dapat dilakukan secara sistematis dan lebih mudah direproduksi. Hasil pengujian juga perlu dilengkapi dengan pemeriksaan asumsi dan ukuran besar efek agar interpretasi yang diperoleh tidak hanya bergantung pada nilai signifikansi.
+
+Kesimpulan
+Uji F dan One-Way ANOVA merupakan metode statistik yang memiliki peran penting dalam analisis perbedaan varians dan rata-rata antarkelompok. Uji F digunakan untuk mengevaluasi kesamaan dua varians, sedangkan One-Way ANOVA digunakan untuk mengetahui apakah terdapat perbedaan rata-rata pada beberapa kelompok.
+
+Melalui proses perhitungan manual maupun penggunaan fungsi R seperti var.test(), aov(), oneway.test(), dan TukeyHSD(), analisis dapat dilakukan secara sistematis dan lebih mudah direproduksi. Hasil pengujian juga perlu dilengkapi dengan pemeriksaan asumsi dan ukuran besar efek agar interpretasi yang diperoleh tidak hanya bergantung pada nilai signifikansi.
+
+Dengan demikian, pemilihan metode pengujian yang tepat, pemeriksaan asumsi, serta interpretasi hasil secara menyeluruh merupakan bagian penting dalam menghasilkan kesimpulan statistik yang valid, objektif, dan dapat dipertanggungjawabkan.
+# Referensi Pendukung
+
+1. Modul/slide perkuliahan *Introduction to Statistics (SDT-1102)* – Pertemuan 12: Uji F dan One-Way ANOVA.
+2. Montgomery, D. C. *Design and Analysis of Experiments*. Wiley.
+3. Dokumentasi resmi R: `?aov`, `?var.test`, `?oneway.test`, `?TukeyHSD`, `?chickwts`, `?PlantGrowth`, dan `?InsectSprays`.
+
+**Catatan:** Praktikum ini menggunakan dataset bawaan R dan fungsi dasar R. Hasil numerik yang dituliskan dalam interpretasi merujuk pada keluaran yang tercantum dalam modul praktikum. Jalankan seluruh kode untuk menghasilkan kembali output pada RStudio.
  
