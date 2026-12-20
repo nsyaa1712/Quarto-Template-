@@ -1953,27 +1953,18 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 </section>
 <section id="rangkuman-dan-kesimpulan" class="level2" data-number="9.13">
 <h2 data-number="9.13" class="anchored" data-anchor-id="rangkuman-dan-kesimpulan"><span class="header-section-number">9.13</span> Rangkuman dan Kesimpulan</h2>
-<p>Rangkuman</p>
-<ol type="1">
-<li><p>Masalah uji berganda. Membandingkan beberapa kelompok dengan banyak uji t tanpa koreksi meningkatkan peluang kesalahan Tipe I. Pada enam kelompok terdapat 15 perbandingan, dengan peluang minimal satu false positive sekitar 53,7%. ANOVA mengendalikan kesalahan ini dengan satu uji keseluruhan.</p></li>
-<li><p>Uji F dua varians. Uji ini membandingkan dua varians populasi melalui rasio varians sampel yang mengikuti distribusi F. Distribusi F bernilai positif dan menceng ke kanan. Uji ini sensitif terhadap penyimpangan normalitas.</p></li>
-<li><p>One-Way ANOVA. Metode ini menguji kesamaan rata-rata tiga kelompok atau lebih berdasarkan satu faktor.</p></li>
-</ol>
-<p>H₀: seluruh rata-rata kelompok sama. H₁: setidaknya satu rata-rata kelompok berbeda (bukan berarti semua kelompok berbeda).</p>
-<ol start="4" type="1">
-<li>Dekomposisi variasi dan statistik F. Variasi total dipecah menjadi variasi antarkelompok dan dalam kelompok:</li>
-</ol>
-<p>SST = SSB + SSW</p>
-<p>Statistik F adalah rasio MSB terhadap MSW. Nilai F yang besar menunjukkan bahwa variasi antarkelompok relatif lebih besar daripada variasi dalam kelompok. Hasil ini dilaporkan sebagai F(k − 1, N − k).</p>
-<ol start="5" type="1">
-<li><p>Asumsi dan alternatif. ANOVA klasik mensyaratkan independensi observasi, normalitas residual, dan kesamaan varians. Jika varians tidak sama, Welch ANOVA (oneway.test()) dapat digunakan.</p></li>
-<li><p>Besar efek dan uji lanjut. Eta squared (η² = SSB/SST) menunjukkan proporsi variasi yang dijelaskan oleh faktor. Jika ANOVA signifikan, Tukey HSD digunakan untuk mengetahui pasangan kelompok yang berbeda.</p></li>
-<li><p>Fungsi R utama. var.test(), aov(), oneway.test(), dan TukeyHSD().</p></li>
-</ol>
-<p>Kesimpulan</p>
-<p>Uji F dua varians digunakan untuk menilai kesamaan dua varians, sedangkan One-Way ANOVA digunakan untuk menguji perbedaan rata-rata pada tiga kelompok atau lebih. ANOVA lebih tepat daripada banyak uji t tanpa koreksi karena menjaga kesalahan Tipe I tetap terkendali.</p>
-<p>Hasil ANOVA yang signifikan hanya menunjukkan bahwa setidaknya satu rata-rata kelompok berbeda, sehingga perlu dilengkapi uji lanjut seperti Tukey HSD. Pemeriksaan asumsi dan besar efek juga diperlukan agar interpretasi tidak hanya bergantung pada nilai signifikansi.</p>
-<p>Dengan demikian, analisis yang baik dilakukan secara berurutan: memilih metode yang sesuai, memeriksa asumsi, menafsirkan hasil beserta besar efeknya, dan melaporkannya secara lengkap.</p>
+<p>Rangkuman :</p>
+<ul>
+<li>Masalah uji berganda. Membandingkan beberapa kelompok dengan banyak uji t tanpa koreksi meningkatkan peluang kesalahan Tipe I. Pada enam kelompok terdapat 15 perbandingan, dengan peluang minimal satu false positive sekitar 53,7%. ANOVA mengendalikan kesalahan ini dengan satu uji keseluruhan.</li>
+<li>Uji F dua varians. Uji ini membandingkan dua varians populasi melalui rasio varians sampel yang mengikuti distribusi F. Distribusi F bernilai positif dan menceng ke kanan. Uji ini sensitif terhadap penyimpangan normalitas.</li>
+<li>One-Way ANOVA. Metode ini menguji kesamaan rata-rata tiga kelompok atau lebih berdasarkan satu faktor. H₀: seluruh rata-rata kelompok sama. H₁: setidaknya satu rata-rata kelompok berbeda (bukan berarti semua kelompok berbeda).</li>
+<li>Dekomposisi variasi dan statistik F. Variasi total dipecah menjadi variasi antarkelompok dan dalam kelompok: SST = SSB + SSW Statistik F adalah rasio MSB terhadap MSW. Nilai F yang besar menunjukkan bahwa variasi antarkelompok relatif lebih besar daripada variasi dalam kelompok. Hasil ini dilaporkan sebagai F(k − 1, N − k).</li>
+<li>Asumsi dan alternatif. ANOVA klasik mensyaratkan independensi observasi, normalitas residual, dan kesamaan varians. Jika varians tidak sama, Welch ANOVA (oneway.test()) dapat digunakan.</li>
+<li>Besar efek dan uji lanjut. Eta squared (η² = SSB/SST) menunjukkan proporsi variasi yang dijelaskan oleh faktor. Jika ANOVA signifikan, Tukey HSD digunakan untuk mengetahui pasangan kelompok yang berbeda.</li>
+<li>Fungsi R utama. var.test(), aov(), oneway.test(), dan TukeyHSD().</li>
+</ul>
+<p>Kesimpulan :</p>
+<p>Uji F dua varians digunakan untuk menilai kesamaan dua varians, sedangkan One-Way ANOVA digunakan untuk menguji perbedaan rata-rata pada tiga kelompok atau lebih. ANOVA lebih tepat daripada banyak uji t tanpa koreksi karena menjaga kesalahan Tipe I tetap terkendali. Hasil ANOVA yang signifikan hanya menunjukkan bahwa setidaknya satu rata-rata kelompok berbeda, sehingga perlu dilengkapi uji lanjut seperti Tukey HSD. Pemeriksaan asumsi dan besar efek juga diperlukan agar interpretasi tidak hanya bergantung pada nilai signifikansi. Dengan demikian, analisis yang baik dilakukan secara berurutan: memilih metode yang sesuai, memeriksa asumsi, menafsirkan hasil beserta besar efeknya, dan melaporkannya secara lengkap.</p>
 </section>
 <section id="interpretasi-pemahaman-pribadi" class="level2" data-number="9.14">
 <h2 data-number="9.14" class="anchored" data-anchor-id="interpretasi-pemahaman-pribadi"><span class="header-section-number">9.14</span> Interpretasi Pemahaman Pribadi</h2>
